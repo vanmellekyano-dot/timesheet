@@ -1,0 +1,1605 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Timesheet</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --bg: #eef4fb;
+        --surface: #ffffff;
+        --surface-2: #e8f0fa;
+        --ink: #1b2a3a;
+        --muted: #5d7186;
+        --line: #cfdff0;
+        --accent: #f08c1a;
+        --accent-strong: #d97706;
+        --accent-soft: #ffedd0;
+        --on-accent: #ffffff;
+        --green: #22a355;
+        --green-dark: #177a3d;
+        --green-soft: #d9f5e1;
+        --red: #ef4444;
+        --red-dark: #c93333;
+        --red-soft: #ffe0dc;
+        --blue: #2f7fe0;
+        --blue-soft: #d9eaff;
+        --violet: #7c5cd6;
+        --violet-soft: #e7dfff;
+        --teal: #0ea5a4;
+        --teal-soft: #cdf5f3;
+        --pink: #e0568b;
+        --pink-soft: #ffdfee;
+        --glow1: #ffe9f2;
+        --glow2: #dcf4e3;
+        --glow3: #dbeafe;
+        --radius: 20px;
+        --shadow: 0 10px 26px rgba(31, 78, 121, .10);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1420;
+          --surface: #182233;
+          --surface-2: #1f2d42;
+          --ink: #e9eff5;
+          --muted: #93a5b5;
+          --line: #2b3c55;
+          --accent: #fbbf24;
+          --accent-strong: #fcd34d;
+          --accent-soft: #453208;
+          --on-accent: #221a05;
+          --green: #4ade80;
+          --green-dark: #22c55e;
+          --green-soft: #14532d;
+          --red: #f87171;
+          --red-dark: #ef4444;
+          --red-soft: #451f1f;
+          --blue: #60a5fa;
+          --blue-soft: #173a5e;
+          --violet: #a78bfa;
+          --violet-soft: #2e2450;
+          --teal: #2dd4bf;
+          --teal-soft: #0f3d3a;
+          --pink: #f9a8d4;
+          --pink-soft: #472033;
+          --glow1: #2a2438;
+          --glow2: #1d2f24;
+          --glow3: #1d2c3a;
+          --shadow: 0 10px 26px rgba(0,0,0,.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(700px 420px at 92% -60px, var(--glow1), transparent 62%),
+          radial-gradient(760px 460px at -8% 22%, var(--glow2), transparent 58%),
+          radial-gradient(700px 500px at 108% 68%, var(--glow3), transparent 60%),
+          var(--bg);
+        background-attachment: fixed;
+        color: var(--ink);
+        font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 14px 14px 40px; }
+      h1, h2, h3 { margin: 0; line-height: 1.2; }
+      h2 { font-size: 1.12rem; font-weight: 700; letter-spacing: -.01em; }
+      .muted { color: var(--muted); }
+      .small { font-size: .86rem; }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+
+      /* Top row */
+      .toprow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 4px 2px 14px; }
+      .toprow .dateline { font-weight: 600; font-size: 1.02rem; text-transform: capitalize; }
+      .status { margin-left: auto; font-size: .85rem; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+      .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; }
+      .status.saving .dot { background: var(--accent); }
+      .status.error .dot { background: var(--red); }
+
+      /* Cards */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 16px;
+        margin-bottom: 14px;
+      }
+      .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+
+      /* Timer */
+      .timer-display {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-weight: 600;
+        font-size: clamp(2.9rem, 13vw, 4.6rem);
+        letter-spacing: .01em;
+        text-align: center;
+        line-height: 1.05;
+        margin: 6px 0 2px;
+        font-variant-numeric: tabular-nums;
+        color: var(--blue);
+      }
+      .timer-state { text-align: center; color: var(--muted); min-height: 1.4em; margin-bottom: 12px; }
+      .timer-state .paused-tag { color: var(--accent-strong); font-weight: 600; }
+      .timer-controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+      .timer-controls .only-start { grid-column: 1 / -1; }
+
+      /* Buttons */
+      .btn {
+        appearance: none; border: 1px solid var(--line); background: var(--surface-2);
+        color: var(--ink); border-radius: 999px; padding: 10px 16px;
+        font: inherit; font-weight: 800; font-size: .95rem; cursor: pointer;
+        min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        touch-action: manipulation;
+      }
+      .btn:active { transform: scale(.97); }
+      .btn:disabled { opacity: .45; cursor: not-allowed; }
+      .btn-start { background: linear-gradient(135deg, var(--green), var(--green-dark)); border-color: var(--green-dark); color: #fff; box-shadow: 0 6px 16px rgba(23, 122, 61, .30); font-size: 1.05rem; }
+      .btn-start:active { background: var(--green-dark); }
+      .btn-stop { background: linear-gradient(135deg, var(--red), var(--red-dark)); border-color: var(--red-dark); color: #fff; box-shadow: 0 6px 16px rgba(201, 51, 51, .28); }
+      .btn-stop:active { background: var(--red-dark); }
+      @media (prefers-color-scheme: dark) { .btn-stop { color: #2b0d0d; } .btn-start { color: #0c2412; } }
+      .btn-accent { background: linear-gradient(135deg, var(--accent), var(--accent-strong)); border-color: var(--accent-strong); color: var(--on-accent); box-shadow: 0 6px 16px rgba(217, 119, 6, .28); }
+      .btn-ghost { background: transparent; }
+      .btn-small { min-height: 38px; padding: 6px 10px; font-size: .86rem; border-radius: 8px; font-weight: 500; }
+      .btn-danger-armed { background: var(--red); border-color: var(--red); color: #fff; }
+
+      /* Totals strip */
+      .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+      .stat { background: var(--surface); border: none; border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; }
+      .stat .label { font-size: .8rem; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+      .totals .stat:nth-child(1) { background: var(--blue-soft); }
+      .totals .stat:nth-child(2) { background: var(--violet-soft); }
+      .totals .stat:nth-child(3) { background: var(--accent-soft); }
+      .totals .stat:nth-child(4) { background: linear-gradient(135deg, var(--green), var(--green-dark)); color: #fff; }
+      .totals .stat:nth-child(4) .label, .totals .stat:nth-child(4) .sub { color: rgba(255,255,255,.85); }
+      .totals .stat:nth-child(5) { background: var(--teal-soft); }
+      .totals .stat:nth-child(6) { background: var(--pink-soft); }
+      .stat .value { font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 600; font-size: clamp(1.25rem, 5.5vw, 1.7rem); margin-top: 2px; font-variant-numeric: tabular-nums; }
+      .stat .sub { font-size: .82rem; color: var(--muted); }
+
+      /* Forms */
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .form-grid .full { grid-column: 1 / -1; }
+      label.field { display: block; }
+      label.field .flabel { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+      input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="password"], select {
+        width: 100%; font: inherit; color: var(--ink);
+        background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+        padding: 10px 12px; min-height: 48px;
+      }
+      input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+      .form-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+      .form-actions .btn { flex: 1; }
+      .form-error { color: var(--red); font-size: .88rem; margin-top: 8px; min-height: 1.2em; font-weight: 500; }
+      .hint { font-size: .84rem; color: var(--muted); margin-top: 6px; }
+
+      /* Week overview */
+      .week-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .week-nav .btn { min-height: 44px; }
+      .week-title { font-weight: 700; }
+      .day-block { border-top: 1px solid var(--line); padding: 10px 0 4px; }
+      .day-block:first-of-type { border-top: none; }
+      .day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .day-name { font-weight: 700; text-transform: capitalize; }
+      .day-name .day-date { color: var(--muted); font-weight: 500; font-size: .86rem; margin-left: 6px; }
+      .day-total { font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .day-today .day-name { color: var(--accent-strong); }
+      .entry-row, .extra-row, .task-row {
+        display: flex; align-items: center; gap: 8px; padding: 7px 0 7px 10px; flex-wrap: wrap;
+      }
+      .entry-main { flex: 1 1 200px; min-width: 0; }
+      .entry-main .task-name { font-weight: 600; }
+      .entry-main .entry-meta { color: var(--muted); font-size: .86rem; }
+      .entry-dur { font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .entry-amount { font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--green); }
+      .row-actions { display: flex; gap: 6px; margin-left: auto; }
+      .empty-note { color: var(--muted); font-size: .9rem; padding: 6px 0 10px 10px; }
+      .week-foot { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-weight: 600; }
+      .week-foot .mono { font-variant-numeric: tabular-nums; }
+
+      /* Task totals */
+      .task-total-row { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+      .task-total-row:first-of-type { border-top: none; }
+      .task-total-row .tname { font-weight: 600; flex: 1; min-width: 0; }
+      .task-total-row .tcount { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+      .task-total-row .tdur { font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .task-total-row .tamount { font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--green); }
+      .task-total-row .trate { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+      .task-rate-tag { color: var(--muted); font-size: .86rem; font-weight: 500; white-space: nowrap; }
+
+      /* Footer actions */
+      .footer-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+      .footer-actions .btn { flex: 1; min-width: 150px; }
+
+      /* Betaald-status */
+
+      /* Document: dagkeuze */
+      .doc-day-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); cursor: pointer; }
+      .doc-day-row input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: var(--accent); margin: 0; }
+      .doc-day-row .doc-day-main { flex: 1; min-width: 0; }
+      .doc-day-row .doc-day-date { font-weight: 600; text-transform: capitalize; }
+      .doc-day-row .doc-day-meta { color: var(--muted); font-size: .86rem; }
+      .doc-day-row .doc-day-amt { font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+      /* Afdrukblad */
+      .sheet { background: #ffffff; color: #17222d; border: 1px solid #c8d2da; border-radius: 8px; padding: 26px 28px; margin-top: 14px; font-size: 14px; }
+      .sheet h1 { font-size: 1.5rem; margin-bottom: 4px; }
+      .sheet .sheet-meta { color: #444; margin-bottom: 2px; }
+      .sheet h3 { font-size: 1rem; margin: 18px 0 6px; text-transform: capitalize; }
+      .sheet table { width: 100%; border-collapse: collapse; }
+      .sheet th, .sheet td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #dde3e8; vertical-align: top; }
+      .sheet th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: #5d6f7f; border-bottom: 2px solid #b9c6d0; }
+      .sheet td.num, .sheet th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .sheet .day-total-row td { font-weight: 700; border-bottom: 2px solid #b9c6d0; }
+      .sheet .sheet-totals { margin-top: 20px; border-top: 2px solid #17222d; padding-top: 10px; }
+      .sheet .sheet-totals .trow { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+      .sheet .sheet-totals .trow.grand { font-weight: 700; font-size: 1.05rem; }
+      .sheet .sheet-foot { margin-top: 26px; color: #444; font-size: .85rem; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+      .sheet .sign-line { border-bottom: 1px solid #17222d; min-width: 200px; display: inline-block; height: 1.2em; }
+      .sheet .paid-yes { color: #237032; font-weight: 600; }
+      .sheet .paid-no { color: #8a6d00; }
+      .sheet-empty { color: #5d6f7f; text-align: center; padding: 18px 8px; }
+      @media (max-width: 560px) {
+        .sheet { padding: 18px 12px; font-size: 12px; }
+        .sheet th, .sheet td { padding: 4px 5px; }
+        .sheet table { table-layout: fixed; }
+        .sheet th:nth-child(1), .sheet td:nth-child(1) { width: 23%; }
+        .sheet th:nth-child(2), .sheet td:nth-child(2) { width: 13%; }
+        .sheet th:nth-child(3), .sheet td:nth-child(3) { width: 12%; }
+        .sheet th:nth-child(4), .sheet td:nth-child(4) { width: 17%; }
+        .sheet th:nth-child(5), .sheet td:nth-child(5) { width: 17%; }
+        .sheet th:nth-child(6), .sheet td:nth-child(6) { width: 18%; }
+        .sheet th { font-size: .62rem; letter-spacing: 0; overflow-wrap: anywhere; }
+        .sheet td { overflow-wrap: break-word; }
+        .sheet td.num { white-space: normal; overflow-wrap: normal; font-size: 11.5px; }
+      }
+      /* Printweergave op het scherm (zelfde blad als op papier) */
+      .printbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: .9rem; }
+      body.print-view { background: #fff; }
+      body.print-view .wrap > *:not(#docCard) { display: none !important; }
+      body.print-view #docCard { border: none; box-shadow: none; }
+      body.print-view #docCard .no-print { display: none !important; }
+      @media print {
+        body { background: #fff !important; }
+        .wrap { max-width: none; padding: 0; }
+        .wrap > *:not(#docCard) { display: none !important; }
+        #docCard { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+        #docCard .no-print { display: none !important; }
+        #printBar { display: none !important; }
+        .sheet { border: none; border-radius: 0; margin-top: 0; padding: 0; }
+      }
+
+      /* Lock screen */
+      .lock-overlay {
+        position: fixed; inset: 0; z-index: 50; background: var(--bg);
+        display: flex; align-items: center; justify-content: center; padding: 20px;
+      }
+      .lock-box { width: 100%; max-width: 340px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px 20px; text-align: center; }
+      .lock-box h1 { font-size: 1.3rem; margin-bottom: 6px; }
+      .lock-box p { color: var(--muted); margin: 0 0 16px; font-size: .94rem; }
+      .lock-box input { text-align: center; font-size: 1.3rem; letter-spacing: .35em; font-family: "IBM Plex Mono", monospace; margin-bottom: 12px; }
+      .lock-box .btn { width: 100%; }
+      .lock-error { color: var(--red); font-size: .88rem; min-height: 1.3em; margin-top: 10px; font-weight: 500; }
+      [hidden] { display: none !important; }
+
+      @media (max-width: 560px) {
+        .timer-controls { grid-template-columns: 1fr 1fr; }
+        .timer-controls .btn-stop { grid-column: 1 / -1; }
+        .form-grid { grid-template-columns: 1fr 1fr; }
+        .totals { grid-template-columns: 1fr 1fr; gap: 8px; }
+        .stat { padding: 10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Codeslot -->
+    <div class="lock-overlay" id="lockOverlay" hidden>
+      <div class="lock-box">
+        <h1>⏱️ Timesheet</h1>
+        <p>Voer de code in om je werkuren te openen.</p>
+        <form id="lockForm">
+          <input type="password" id="lockInput" inputmode="numeric" autocomplete="off" placeholder="••••" aria-label="Code" />
+          <button type="submit" class="btn btn-accent">Openen</button>
+          <div class="lock-error" id="lockError"></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="wrap" id="app" hidden>
+      <div class="toprow">
+        <div class="dateline" id="dateline"></div>
+        <div class="status" id="status"><span class="dot"></span><span id="statusText">Laden…</span></div>
+      </div>
+
+      <!-- Timer -->
+      <section class="card" aria-label="Timer">
+        <div class="card-head">
+          <h2>⏱️ Timer</h2>
+          <span class="small muted" id="timerTaskInfo"></span>
+        </div>
+        <label class="field">
+          <span class="flabel">Opdracht</span>
+          <select id="timerTaskSelect"></select>
+        </label>
+        <div class="timer-display" id="timerDisplay">0:00:00</div>
+        <div class="timer-state" id="timerState">Niet gestart</div>
+        <div class="timer-controls">
+          <button class="btn btn-start only-start" id="btnStart">▶️ Start</button>
+          <button class="btn" id="btnPause" hidden>⏸️ Pauze</button>
+          <button class="btn btn-stop" id="btnStop" hidden>⏹️ Stop &amp; bewaar</button>
+        </div>
+        <div class="hint" id="timerHint" hidden>Voeg eerst een opdracht toe onderaan deze pagina, dan kan je de timer starten.</div>
+      </section>
+
+      <!-- Totalen -->
+      <div class="totals">
+        <div class="stat">
+          <div class="label">Vandaag</div>
+          <div class="value" id="totalToday">0:00</div>
+          <div class="sub" id="totalTodaySub"></div>
+        </div>
+        <div class="stat">
+          <div class="label">Deze week</div>
+          <div class="value" id="totalWeek">0:00</div>
+          <div class="sub" id="totalWeekSub">ma t/m zo</div>
+        </div>
+        <div class="stat">
+          <div class="label">Extra's</div>
+          <div class="value" id="totalExtras">€ 0,00</div>
+          <div class="sub">totaal bedrag</div>
+        </div>
+        <div class="stat">
+          <div class="label">Eindtotaal</div>
+          <div class="value" id="totalPay">€ 0,00</div>
+          <div class="sub" id="totalPaySub">loon + extra's</div>
+        </div>
+        <div class="stat">
+          <div class="label">Betaald</div>
+          <div class="value" id="totalPaid">€ 0,00</div>
+          <div class="sub">al ontvangen</div>
+        </div>
+        <div class="stat">
+          <div class="label">Nog te ontvangen</div>
+          <div class="value" id="totalOpen">€ 0,00</div>
+          <div class="sub">openstaand</div>
+        </div>
+      </div>
+
+      <!-- Handmatig uren toevoegen -->
+      <section class="card" aria-label="Uren toevoegen">
+        <div class="card-head"><h2 id="entryFormTitle">➕ Uren toevoegen</h2></div>
+        <form id="entryForm">
+          <div class="form-grid">
+            <label class="field">
+              <span class="flabel">Datum</span>
+              <input type="date" id="entryDate" required />
+            </label>
+            <label class="field">
+              <span class="flabel">Opdracht</span>
+              <select id="entryTaskSelect" required></select>
+            </label>
+            <label class="field">
+              <span class="flabel">Start</span>
+              <input type="time" id="entryStart" />
+            </label>
+            <label class="field">
+              <span class="flabel">Einde</span>
+              <input type="time" id="entryEnd" />
+            </label>
+            <label class="field">
+              <span class="flabel">Of: aantal uren</span>
+              <input type="number" id="entryHours" min="0" step="0.25" inputmode="decimal" placeholder="bv. 7,5" />
+            </label>
+            <label class="field">
+              <span class="flabel">Pauze (minuten)</span>
+              <input type="number" id="entryPause" min="0" step="1" inputmode="numeric" value="0" />
+            </label>
+          </div>
+          <div class="hint">Vul start en einde in, of alleen het aantal uren. De pauze wordt van de tijd afgetrokken.</div>
+          <div class="form-error" id="entryError"></div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent" id="entrySubmit">Toevoegen</button>
+            <button type="button" class="btn btn-ghost" id="entryCancel" hidden>Annuleren</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Weekoverzicht -->
+      <section class="card" aria-label="Weekoverzicht">
+        <div class="card-head">
+          <h2>📅 Weekoverzicht</h2>
+        </div>
+        <div class="week-nav">
+          <button class="btn btn-small" id="weekPrev">‹ Vorige</button>
+          <button class="btn btn-small" id="weekNow">Deze week</button>
+          <button class="btn btn-small" id="weekNext">Volgende ›</button>
+          <span class="week-title" id="weekTitle"></span>
+        </div>
+        <div id="weekDays"></div>
+        <div class="week-foot">
+          <span>Totaal deze week: <span class="mono" id="weekTotalHours">0:00</span> uur</span>
+          <span>Loon: <span class="mono" id="weekTotalPay">€ 0,00</span></span>
+          <span>Extra's: <span class="mono" id="weekTotalExtras">€ 0,00</span></span>
+          <span>Eindtotaal: <span class="mono" id="weekGrandTotal">€ 0,00</span></span>
+        </div>
+      </section>
+
+      <!-- Extra's -->
+      <section class="card" aria-label="Extra's">
+        <div class="card-head">
+          <h2 id="extraFormTitle">🎁 Extra's</h2>
+          <span class="small muted">Totaal: <strong class="mono" id="extrasTotalInline">€ 0,00</strong></span>
+        </div>
+        <form id="extraForm">
+          <div class="form-grid">
+            <label class="field">
+              <span class="flabel">Datum</span>
+              <input type="date" id="extraDate" required />
+            </label>
+            <label class="field">
+              <span class="flabel">Opdracht (optioneel)</span>
+              <select id="extraTaskSelect"></select>
+            </label>
+            <label class="field full">
+              <span class="flabel">Omschrijving</span>
+              <input type="text" id="extraDesc" placeholder="bv. overuren-toeslag, materiaal, verplaatsing…" required />
+            </label>
+            <label class="field">
+              <span class="flabel">Bedrag (€)</span>
+              <input type="number" id="extraAmount" min="0" step="0.01" inputmode="decimal" placeholder="0,00" required />
+            </label>
+          </div>
+          <div class="form-error" id="extraError"></div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent" id="extraSubmit">Extra toevoegen</button>
+            <button type="button" class="btn btn-ghost" id="extraCancel" hidden>Annuleren</button>
+          </div>
+        </form>
+        <div id="extrasList" style="margin-top:10px"></div>
+      </section>
+
+      <!-- Betalingen (los totaalbedrag) -->
+      <section class="card" aria-label="Betalingen">
+        <div class="card-head">
+          <h2>💶 Betalingen</h2>
+          <span class="small muted">Al betaald: <strong class="mono" id="paymentsTotalInline">€ 0,00</strong></span>
+        </div>
+        <div class="hint">Noteer hier gewoon hoeveel hij in totaal al betaald heeft — los van de opdrachten en regels. "Nog te ontvangen" rekent dit automatisch mee.</div>
+        <form id="paymentForm">
+          <div class="form-grid">
+            <label class="field">
+              <span class="flabel">Datum</span>
+              <input type="date" id="paymentDate" required />
+            </label>
+            <label class="field">
+              <span class="flabel">Bedrag (€)</span>
+              <input type="number" id="paymentAmount" min="0" step="0.01" inputmode="decimal" placeholder="0,00" required />
+            </label>
+            <label class="field full">
+              <span class="flabel">Notitie (optioneel)</span>
+              <input type="text" id="paymentNote" placeholder="bv. voorschot, contant, overschrijving…" />
+            </label>
+          </div>
+          <div class="form-error" id="paymentError"></div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent" id="paymentSubmit">Betaling toevoegen</button>
+            <button type="button" class="btn btn-ghost" id="paymentCancel" hidden>Annuleren</button>
+          </div>
+        </form>
+        <div id="paymentsList" style="margin-top:10px"></div>
+      </section>
+
+      <!-- Totalen per opdracht -->
+      <section class="card" aria-label="Totalen per opdracht">
+        <div class="card-head"><h2>📊 Totalen per opdracht</h2></div>
+        <div id="taskTotals"></div>
+      </section>
+
+      <!-- Opdrachten beheren -->
+      <section class="card" aria-label="Opdrachten beheren">
+        <div class="card-head"><h2>🧰 Opdrachten</h2></div>
+        <form id="taskForm">
+          <div class="form-grid">
+            <label class="field full">
+              <span class="flabel" id="taskFormLabel">Nieuwe opdracht</span>
+              <input type="text" id="taskName" placeholder="bv. Magazijn Zeebrugge, Montage, Schilderwerken…" />
+            </label>
+            <label class="field">
+              <span class="flabel">Uurloon (€ per uur)</span>
+              <input type="number" id="taskRate" min="0" step="0.01" inputmode="decimal" placeholder="bv. 15,00" />
+            </label>
+          </div>
+          <div class="hint">Vul per opdracht het uurloon in — de bedragen per registratie, per opdracht en per week worden dan automatisch uitgerekend. Laat leeg of op 0 als er (nog) geen uurloon geldt.</div>
+          <div class="form-error" id="taskError"></div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent" id="taskSubmit">Opdracht toevoegen</button>
+            <button type="button" class="btn btn-ghost" id="taskCancel" hidden>Annuleren</button>
+          </div>
+        </form>
+        <div id="taskList" style="margin-top:10px"></div>
+      </section>
+
+      <!-- Document maken -->
+      <section class="card" id="docCard" aria-label="Document maken">
+        <div class="printbar" id="printBar" hidden>
+          <span>Printweergave: druk af of bewaar als pdf via het printmenu van je browser (Ctrl+P / Cmd+P).</span>
+          <button type="button" class="btn btn-small" id="printBack">Terug naar overzicht</button>
+        </div>
+        <div class="card-head no-print"><h2>📄 Document maken</h2></div>
+        <div class="no-print">
+          <div class="form-grid">
+            <label class="field">
+              <span class="flabel">Van</span>
+              <input type="date" id="docFrom" />
+            </label>
+            <label class="field">
+              <span class="flabel">Tot</span>
+              <input type="date" id="docTo" />
+            </label>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" id="docSelectRange">Selecteer dit bereik</button>
+            <button type="button" class="btn btn-ghost" id="docSelectAll">Alles aanvinken</button>
+            <button type="button" class="btn btn-ghost" id="docSelectNone">Niets aanvinken</button>
+          </div>
+          <div id="docDays" style="margin-top:8px"></div>
+          <div class="form-actions">
+            <button type="button" class="btn" id="docPrint">Afdrukken / pdf</button>
+          </div>
+          <div class="hint">Het blad hieronder is het document dat wordt afgedrukt. Kies in het printscherm “Bewaar als pdf” om het als pdf op te slaan en af te geven.</div>
+        </div>
+        <div class="sheet" id="docSheet"></div>
+      </section>
+
+      <div class="footer-actions">
+        <button class="btn" id="btnCsv">Exporteer als CSV</button>
+        <button class="btn btn-ghost" id="btnLock">Vergrendelen</button>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+
+      /* ============================================================
+         DATABASE-KOPPELING (Supabase)
+         Zodra de Project URL en anon key hier ingevuld zijn, laadt de
+         app de staat uit de tabel "work_state" (rij id=1, kolom "state"
+         met de volledige staat als json) via GET en bewaart elke
+         wijziging via PATCH. Zolang ze leeg zijn, bewaart de app alles
+         lokaal op dit toestel.
+         ============================================================ */
+      var SUPABASE_URL = "https://xhsbiwovgjvcqwfjghci.supabase.co";
+      var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhoc2Jpd292Z2p2Y3F3ZmpnaGNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxMDk1NTIsImV4cCI6MjExMjY4NTU1Mn0.1W6rtpERC_zHzSHtsTUbhZzAUvZbsk7lMHrwgevwClM";
+
+      var ACCESS_CODE = "1605";
+      var LS_UNLOCK = "timesheet_unlocked_v1";
+      var LS_STATE = "timesheet_state_local_v1";
+
+      var DAYS_SHORT = ["ma", "di", "wo", "do", "vr", "za", "zo"];
+      var DAYS_FULL = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];
+      var MONTHS_SHORT = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+      var MONTHS_FULL = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
+
+      var state = { tasks: [], entries: [], extras: [], timer: null };
+      var weekOffset = 0;
+      var editingEntryId = null;
+      var editingExtraId = null;
+      var editingTaskId = null;
+      var saveTimeout = null;
+      var remote = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+      function $(id) { return document.getElementById(id); }
+      function pad(n) { return String(n).padStart(2, "0"); }
+      function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+
+      /* ---------- datums & formaten ---------- */
+      function dateStr(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+      function todayStr() { return dateStr(new Date()); }
+      function parseDate(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+      function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
+      function mondayOf(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); var dow = (x.getDay() + 6) % 7; x.setDate(x.getDate() - dow); return x; }
+      function fmtDur(min) {
+        min = Math.max(0, Math.round(min));
+        return Math.floor(min / 60) + ":" + pad(min % 60);
+      }
+      function fmtDurLong(min) {
+        min = Math.max(0, Math.round(min));
+        var h = Math.floor(min / 60), m = min % 60;
+        if (h && m) return h + " u " + m + " min";
+        if (h) return h + " uur";
+        return m + " min";
+      }
+      function fmtMoney(n) { return "€ " + Number(n || 0).toFixed(2).replace(".", ","); }
+      function fmtDateNice(s) {
+        var d = parseDate(s);
+        return DAYS_SHORT[(d.getDay() + 6) % 7] + " " + d.getDate() + " " + MONTHS_SHORT[d.getMonth()];
+      }
+      function timeToMin(t) { if (!t) return null; var p = t.split(":"); return (+p[0]) * 60 + (+p[1]); }
+      function minToTime(m) { return pad(Math.floor(m / 60) % 24) + ":" + pad(m % 60); }
+      function clockOf(ts) { var d = new Date(ts); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+
+      /* ---------- status ---------- */
+      function setStatus(text, kind) {
+        var el = $("status");
+        el.className = "status" + (kind ? " " + kind : "");
+        $("statusText").textContent = text;
+      }
+
+      /* ---------- opslag ---------- */
+      function parseRate(v) {
+        if (v === null || v === undefined || v === "") return 0;
+        var n = parseFloat(String(v).replace(",", "."));
+        return isNaN(n) || n < 0 ? 0 : Math.round(n * 100) / 100;
+      }
+      function normalize(s) {
+        s = s || {};
+        var tasks = Array.isArray(s.tasks) ? s.tasks : [];
+        tasks.forEach(function (t) { t.hourlyRate = parseRate(t.hourlyRate); });
+        var entries = Array.isArray(s.entries) ? s.entries : [];
+        var extras = Array.isArray(s.extras) ? s.extras : [];
+        /* Bestaande gegevens zonder betaald-vlag gelden als onbetaald */
+        entries.forEach(function (e) { e.paid = !!e.paid; });
+        extras.forEach(function (x) { x.paid = !!x.paid; });
+        var payments = Array.isArray(s.payments) ? s.payments : [];
+        payments.forEach(function (p) { p.amount = parseRate(p.amount); });
+        return {
+          tasks: tasks,
+          entries: entries,
+          extras: extras,
+          payments: payments,
+          timer: s.timer || null
+        };
+      }
+      function sbHeaders(extra) {
+        var h = { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + SUPABASE_ANON_KEY };
+        if (extra) for (var k in extra) h[k] = extra[k];
+        return h;
+      }
+      function loadLocal() {
+        try {
+          var raw = localStorage.getItem(LS_STATE);
+          if (raw) state = normalize(JSON.parse(raw));
+        } catch (e) { /* leeg starten */ }
+      }
+      function loadState() {
+        if (!remote) { loadLocal(); setStatus("Opgeslagen ✓"); return Promise.resolve(); }
+        setStatus("Laden…", "saving");
+        return fetch(SUPABASE_URL + "/rest/v1/work_state?id=eq.1&select=state", { headers: sbHeaders() })
+          .then(function (res) { if (!res.ok) throw new Error("load"); return res.json(); })
+          .then(function (rows) {
+            if (rows && rows.length) {
+              var row = rows[0];
+              state = normalize(row.state || row.data || row.value || {});
+            }
+            setStatus("Opgeslagen ✓");
+          })
+          .catch(function () {
+            loadLocal();
+            setStatus("Database niet bereikbaar — lokaal geladen", "error");
+          });
+      }
+      function persist() {
+        try { localStorage.setItem(LS_STATE, JSON.stringify(state)); } catch (e) {}
+        if (!remote) { setStatus("Opgeslagen ✓"); return; }
+        setStatus("Opslaan…", "saving");
+        var body = JSON.stringify({ state: state });
+        fetch(SUPABASE_URL + "/rest/v1/work_state?id=eq.1", {
+          method: "PATCH",
+          headers: sbHeaders({ "Content-Type": "application/json", "Prefer": "return=minimal" }),
+          body: body
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error("patch");
+            setStatus("Opgeslagen ✓");
+          })
+          .catch(function () { setStatus("Opslaan in database mislukt — lokaal bewaard", "error"); });
+      }
+      function scheduleSave() {
+        clearTimeout(saveTimeout);
+        saveTimeout = setTimeout(persist, 350);
+      }
+      function changed() { scheduleSave(); renderAll(); }
+      /* Timeracties meteen opslaan (niet wachten op de debounce),
+         zodat een lopende timer een refresh of sluiten altijd overleeft. */
+      function changedNow() {
+        clearTimeout(saveTimeout);
+        persist();
+        renderAll();
+      }
+      window.addEventListener("beforeunload", function () {
+        if (saveTimeout) { clearTimeout(saveTimeout); persist(); }
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden" && saveTimeout) {
+          clearTimeout(saveTimeout);
+          persist();
+        }
+      });
+
+      /* ---------- helpers op de staat ---------- */
+      function taskById(id) {
+        for (var i = 0; i < state.tasks.length; i++) if (state.tasks[i].id === id) return state.tasks[i];
+        return null;
+      }
+      function entriesOn(ds) {
+        return state.entries.filter(function (e) { return e.date === ds; })
+          .sort(function (a, b) { return (a.start || "99:99") < (b.start || "99:99") ? -1 : 1; });
+      }
+      function extrasOn(ds) { return state.extras.filter(function (x) { return x.date === ds; }); }
+      function sumEntries(list) { return list.reduce(function (t, e) { return t + (e.durMin || 0); }, 0); }
+      function taskRate(task) { return task ? parseRate(task.hourlyRate) : 0; }
+      function entryRate(e) {
+        var t = taskById(e.taskId);
+        if (t) return taskRate(t);
+        return parseRate(e.rate);
+      }
+      function entryAmount(e) { return (e.durMin || 0) / 60 * entryRate(e); }
+      function sumAmounts(list) { return list.reduce(function (t, e) { return t + entryAmount(e); }, 0); }
+      function fmtDateFull(s) {
+        var d = parseDate(s);
+        return DAYS_FULL[(d.getDay() + 6) % 7] + " " + d.getDate() + " " + MONTHS_FULL[d.getMonth()] + " " + d.getFullYear();
+      }
+      function fmtRate(r) { return fmtMoney(r) + " /u"; }
+      function weekDates(offset) {
+        var mon = addDays(mondayOf(new Date()), offset * 7);
+        var out = [];
+        for (var i = 0; i < 7; i++) out.push(dateStr(addDays(mon, i)));
+        return out;
+      }
+
+      /* ---------- timer ---------- */
+      function timerWorkedMs(now) {
+        var t = state.timer;
+        if (!t) return 0;
+        var end = t.pauseStart ? t.pauseStart : now;
+        return Math.max(0, end - t.start - (t.pausedMs || 0));
+      }
+      function renderTimer() {
+        var t = state.timer;
+        var sel = $("timerTaskSelect");
+        var hasTasks = state.tasks.length > 0;
+        $("timerHint").hidden = hasTasks;
+        sel.disabled = !!t || !hasTasks;
+        $("btnStart").hidden = !!t;
+        $("btnStart").disabled = !hasTasks;
+        $("btnStart").classList.toggle("only-start", !t);
+        $("btnPause").hidden = !t;
+        $("btnStop").hidden = !t;
+        if (t) {
+          $("btnPause").textContent = t.pauseStart ? "Hervat" : "Pauze";
+          $("timerTaskInfo").textContent = "";
+          var worked = timerWorkedMs(Date.now());
+          $("timerDisplay").textContent = fmtClock(worked);
+          var liveRate = taskRate(taskById(t.taskId)) || parseRate(t.rate);
+          var html = "Bezig met <strong>" + esc(t.taskName) + "</strong> · gestart om " + clockOf(t.start);
+          if (liveRate > 0) html += " · " + esc(fmtRate(liveRate)) + " · al " + esc(fmtMoney(worked / 3600000 * liveRate)) + " verdiend";
+          if (t.pauseStart) html += " · <span class=\"paused-tag\">in pauze sinds " + clockOf(t.pauseStart) + "</span>";
+          $("timerState").innerHTML = html;
+        } else {
+          $("timerDisplay").textContent = "0:00:00";
+          $("timerState").textContent = hasTasks ? "Kies een opdracht en druk op Start" : "Nog geen opdrachten";
+        }
+      }
+      function fmtClock(ms) {
+        var s = Math.floor(ms / 1000);
+        return Math.floor(s / 3600) + ":" + pad(Math.floor(s / 60) % 60) + ":" + pad(s % 60);
+      }
+      function startTimer() {
+        var sel = $("timerTaskSelect");
+        var task = taskById(sel.value);
+        if (!task) return;
+        state.timer = { taskId: task.id, taskName: task.name, rate: taskRate(task), start: Date.now(), pauseStart: null, pausedMs: 0 };
+        changedNow();
+      }
+      function togglePause() {
+        var t = state.timer;
+        if (!t) return;
+        var now = Date.now();
+        if (t.pauseStart) { t.pausedMs = (t.pausedMs || 0) + (now - t.pauseStart); t.pauseStart = null; }
+        else t.pauseStart = now;
+        changedNow();
+      }
+      function stopTimer() {
+        var t = state.timer;
+        if (!t) return;
+        var now = Date.now();
+        var totalPauseMs = (t.pausedMs || 0) + (t.pauseStart ? now - t.pauseStart : 0);
+        var workedMs = timerWorkedMs(now);
+        var durMin = Math.round(workedMs / 60000);
+        var startDate = new Date(t.start);
+        state.entries.push({
+          id: uid(),
+          date: dateStr(startDate),
+          taskId: t.taskId,
+          taskName: t.taskName,
+          start: clockOf(t.start),
+          end: clockOf(now),
+          pauseMin: Math.round(totalPauseMs / 60000),
+          durMin: Math.max(0, durMin),
+          rate: taskRate(taskById(t.taskId)) || parseRate(t.rate),
+          paid: false,
+          source: "timer"
+        });
+        state.timer = null;
+        changedNow();
+      }
+
+      /* ---------- totalen ---------- */
+      function renderTotals() {
+        var today = todayStr();
+        var todayList = entriesOn(today);
+        var todayMin = sumEntries(todayList);
+        var todayPay = sumAmounts(todayList);
+        $("totalToday").textContent = fmtDur(todayMin);
+        $("totalTodaySub").textContent = todayMin ? (todayPay > 0 ? "loon " + fmtMoney(todayPay) : fmtDurLong(todayMin)) : "nog niets gelogd";
+        var wk = weekDates(0);
+        var wkList = state.entries.filter(function (e) { return wk.indexOf(e.date) >= 0; });
+        var wkMin = sumEntries(wkList);
+        var wkPay = sumAmounts(wkList);
+        $("totalWeek").textContent = fmtDur(wkMin);
+        $("totalWeekSub").textContent = wkPay > 0 ? "loon " + fmtMoney(wkPay) + " · ma t/m zo" : "ma t/m zo";
+        var exTotal = state.extras.reduce(function (t, x) { return t + (x.amount || 0); }, 0);
+        $("totalExtras").textContent = fmtMoney(exTotal);
+        $("extrasTotalInline").textContent = fmtMoney(exTotal);
+        var allPay = sumAmounts(state.entries);
+        var grand = allPay + exTotal;
+        $("totalPay").textContent = fmtMoney(grand);
+        $("totalPaySub").textContent = "loon " + fmtMoney(allPay) + " + extra's " + fmtMoney(exTotal);
+        var paidTotal = paymentsTotal();
+        $("totalPaid").textContent = fmtMoney(paidTotal);
+        $("totalOpen").textContent = fmtMoney(grand - paidTotal);
+        $("paymentsTotalInline").textContent = fmtMoney(paymentsTotal());
+        renderPayments();
+      }
+
+      /* ---------- weekoverzicht ---------- */
+      function renderWeek() {
+        var dates = weekDates(weekOffset);
+        var mon = parseDate(dates[0]), sun = parseDate(dates[6]);
+        $("weekTitle").textContent = "Week van " + mon.getDate() + " " + MONTHS_SHORT[mon.getMonth()] +
+          " t/m " + sun.getDate() + " " + MONTHS_SHORT[sun.getMonth()] + " " + sun.getFullYear();
+        $("weekNow").disabled = weekOffset === 0;
+        var today = todayStr();
+        var html = "";
+        var weekMin = 0, weekExtra = 0, weekPay = 0;
+        dates.forEach(function (ds, i) {
+          var list = entriesOn(ds);
+          var dayMin = sumEntries(list);
+          var dayPay = sumAmounts(list);
+          weekMin += dayMin;
+          weekPay += dayPay;
+          var exList = extrasOn(ds);
+          var exSum = exList.reduce(function (t, x) { return t + (x.amount || 0); }, 0);
+          weekExtra += exSum;
+          var d = parseDate(ds);
+          html += "<div class=\"day-block" + (ds === today ? " day-today" : "") + "\">" +
+            "<div class=\"day-head\"><span class=\"day-name\">" + DAYS_FULL[i] +
+            "<span class=\"day-date\">" + d.getDate() + " " + MONTHS_SHORT[d.getMonth()] + "</span></span>" +
+            "<span class=\"day-total\">" + (dayMin ? fmtDur(dayMin) + " u" + (dayPay > 0 ? " · " + fmtMoney(dayPay) : "") : "") + "</span></div>";
+          if (!list.length && !exList.length) {
+            html += "<div class=\"empty-note\">Niets gelogd</div>";
+          }
+          list.forEach(function (e) {
+            var meta = [];
+            if (e.start && e.end) meta.push(e.start + " – " + e.end);
+            else if (e.start) meta.push("vanaf " + e.start);
+            if (e.pauseMin) meta.push("pauze " + e.pauseMin + " min");
+            if (e.source === "timer") meta.push("timer");
+            var eRate = entryRate(e);
+            if (eRate > 0) meta.push(fmtRate(eRate));
+            var eAmt = entryAmount(e);
+            html += "<div class=\"entry-row\">" +
+              "<div class=\"entry-main\"><span class=\"task-name\">" + esc(e.taskName) + "</span>" +
+              (meta.length ? " <span class=\"entry-meta\">· " + esc(meta.join(" · ")) + "</span>" : "") + "</div>" +
+              "<span class=\"entry-dur\">" + fmtDur(e.durMin) + " u</span>" +
+              (eAmt > 0 ? "<span class=\"entry-amount\">" + fmtMoney(eAmt) + "</span>" : "") +
+              "<span class=\"row-actions\">" +
+              "<button class=\"btn btn-small\" data-edit-entry=\"" + e.id + "\">Bewerk</button>" +
+              "<button class=\"btn btn-small\" data-del-entry=\"" + e.id + "\">Verwijder</button>" +
+              "</span></div>";
+          });
+          exList.forEach(function (x) {
+            html += "<div class=\"extra-row\">" +
+              "<div class=\"entry-main\"><span class=\"task-name\">Extra:</span> <span>" + esc(x.desc) + "</span>" +
+              (x.taskName ? " <span class=\"entry-meta\">· " + esc(x.taskName) + "</span>" : "") + "</div>" +
+              "<span class=\"entry-dur\">" + fmtMoney(x.amount) + "</span>" +
+              "<span class=\"row-actions\">" +
+              "<button class=\"btn btn-small\" data-edit-extra=\"" + x.id + "\">Bewerk</button>" +
+              "<button class=\"btn btn-small\" data-del-extra=\"" + x.id + "\">Verwijder</button>" +
+              "</span></div>";
+          });
+          html += "</div>";
+        });
+        $("weekDays").innerHTML = html;
+        $("weekTotalHours").textContent = fmtDur(weekMin);
+        $("weekTotalPay").textContent = fmtMoney(weekPay);
+        $("weekTotalExtras").textContent = fmtMoney(weekExtra);
+        $("weekGrandTotal").textContent = fmtMoney(weekPay + weekExtra);
+        armDeleteButtons($("weekDays"));
+      }
+
+      /* ---------- extra's lijst (alles, nieuwste eerst) ---------- */
+      function renderExtras() {
+        var list = state.extras.slice().sort(function (a, b) {
+          if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+          return 0;
+        });
+        if (!list.length) {
+          $("extrasList").innerHTML = "<div class=\"empty-note\" style=\"padding-left:0\">Nog geen extra's toegevoegd.</div>";
+          return;
+        }
+        var html = "";
+        list.forEach(function (x) {
+          html += "<div class=\"extra-row\" style=\"padding-left:0\">" +
+            "<div class=\"entry-main\"><span class=\"task-name\">" + esc(x.desc) + "</span>" +
+            " <span class=\"entry-meta\">· " + fmtDateNice(x.date) + (x.taskName ? " · " + esc(x.taskName) : "") + "</span></div>" +
+            "<span class=\"entry-dur\">" + fmtMoney(x.amount) + "</span>" +
+            "<span class=\"row-actions\">" +
+            "<button class=\"btn btn-small\" data-edit-extra=\"" + x.id + "\">Bewerk</button>" +
+            "<button class=\"btn btn-small\" data-del-extra=\"" + x.id + "\">Verwijder</button>" +
+            "</span></div>";
+        });
+        $("extrasList").innerHTML = html;
+        armDeleteButtons($("extrasList"));
+      }
+
+      /* ---------- per opdracht & opdrachtenbeheer ---------- */
+      function renderTaskTotals() {
+        if (!state.tasks.length) {
+          $("taskTotals").innerHTML = "<div class=\"empty-note\" style=\"padding-left:0\">Nog geen opdrachten. Voeg er hieronder een toe.</div>";
+          return;
+        }
+        var rows = state.tasks.map(function (t) {
+          var list = state.entries.filter(function (e) { return e.taskId === t.id || e.taskName === t.name; });
+          return { name: t.name, rate: taskRate(t), min: sumEntries(list), count: list.length, amount: sumAmounts(list) };
+        }).sort(function (a, b) { return b.min - a.min; });
+        var html = "";
+        rows.forEach(function (r) {
+          html += "<div class=\"task-total-row\"><span class=\"tname\">" + esc(r.name) + "</span>" +
+            (r.rate > 0 ? "<span class=\"trate\">" + esc(fmtRate(r.rate)) + "</span>" : "") +
+            "<span class=\"tcount\">" + r.count + (r.count === 1 ? " registratie" : " registraties") + "</span>" +
+            "<span class=\"tdur\">" + fmtDur(r.min) + " u</span>" +
+            (r.amount > 0 ? "<span class=\"tamount\">" + fmtMoney(r.amount) + "</span>" : "") + "</div>";
+        });
+        $("taskTotals").innerHTML = html;
+      }
+      function renderTaskList() {
+        if (!state.tasks.length) {
+          $("taskList").innerHTML = "<div class=\"empty-note\" style=\"padding-left:0\">Nog geen opdrachten.</div>";
+          return;
+        }
+        var html = "";
+        state.tasks.forEach(function (t) {
+          var r = taskRate(t);
+          html += "<div class=\"task-row\" style=\"padding-left:0\">" +
+            "<div class=\"entry-main\"><span class=\"task-name\">" + esc(t.name) + "</span>" +
+            (r > 0 ? " <span class=\"task-rate-tag\">· " + esc(fmtMoney(r)) + " per uur</span>" : " <span class=\"task-rate-tag\">· geen uurloon</span>") + "</div>" +
+            "<span class=\"row-actions\">" +
+            "<button class=\"btn btn-small\" data-rename-task=\"" + t.id + "\">Bewerk</button>" +
+            "<button class=\"btn btn-small\" data-del-task=\"" + t.id + "\">Verwijder</button>" +
+            "</span></div>";
+        });
+        $("taskList").innerHTML = html;
+        armDeleteButtons($("taskList"));
+      }
+      function taskOptionLabel(t) {
+        var r = taskRate(t);
+        return t.name + (r > 0 ? " — " + fmtMoney(r) + "/u" : "");
+      }
+      function fillTaskSelects() {
+        var selects = [$("timerTaskSelect"), $("entryTaskSelect")];
+        selects.forEach(function (sel) {
+          var cur = sel.value;
+          sel.innerHTML = state.tasks.map(function (t) {
+            return "<option value=\"" + t.id + "\">" + esc(taskOptionLabel(t)) + "</option>";
+          }).join("");
+          if (cur && taskById(cur)) sel.value = cur;
+        });
+        var ex = $("extraTaskSelect");
+        var curEx = ex.value;
+        ex.innerHTML = "<option value=\"\">— geen opdracht —</option>" + state.tasks.map(function (t) {
+          return "<option value=\"" + t.id + "\">" + esc(taskOptionLabel(t)) + "</option>";
+        }).join("");
+        if (curEx && taskById(curEx)) ex.value = curEx;
+      }
+
+      function renderAll() {
+        fillTaskSelects();
+        renderTimer();
+        renderTotals();
+        renderWeek();
+        renderExtras();
+        renderTaskTotals();
+        renderTaskList();
+        renderDocDays();
+      }
+
+      /* ---------- verwijderen met bevestiging in de knop ---------- */
+      function armDeleteButtons(root) {
+        root.querySelectorAll("[data-del-entry], [data-del-extra], [data-del-task]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (btn.dataset.armed) {
+              if (btn.dataset.delEntry) deleteEntry(btn.dataset.delEntry);
+              else if (btn.dataset.delExtra) deleteExtra(btn.dataset.delExtra);
+              else if (btn.dataset.delTask) deleteTask(btn.dataset.delTask);
+              return;
+            }
+            btn.dataset.armed = "1";
+            btn.dataset.orig = btn.textContent;
+            btn.textContent = "Zeker weten?";
+            btn.classList.add("btn-danger-armed");
+            setTimeout(function () {
+              if (!btn.isConnected) return;
+              delete btn.dataset.armed;
+              btn.textContent = btn.dataset.orig;
+              btn.classList.remove("btn-danger-armed");
+            }, 3000);
+          });
+        });
+        root.querySelectorAll("[data-edit-entry]").forEach(function (btn) {
+          btn.addEventListener("click", function () { editEntry(btn.dataset.editEntry); });
+        });
+        root.querySelectorAll("[data-edit-extra]").forEach(function (btn) {
+          btn.addEventListener("click", function () { editExtra(btn.dataset.editExtra); });
+        });
+        root.querySelectorAll("[data-rename-task]").forEach(function (btn) {
+          btn.addEventListener("click", function () { renameTask(btn.dataset.renameTask); });
+        });
+      }
+
+      /* ---------- losse betalingen ---------- */
+      var editingPaymentId = null;
+      function paymentsTotal() { return state.payments.reduce(function (t, p) { return t + (p.amount || 0); }, 0); }
+      function renderPayments() {
+        var list = $("paymentsList");
+        if (!list) return;
+        if (!state.payments.length) {
+          list.innerHTML = '<div class="empty">Nog geen betalingen genoteerd.</div>';
+          return;
+        }
+        var sorted = state.payments.slice().sort(function (a, b) { return (a.date || "") < (b.date || "") ? 1 : -1; });
+        list.innerHTML = sorted.map(function (p) {
+          return '<div class="entry">' +
+            '<div class="entry-main">' +
+              '<div class="entry-title">' + fmtDateNice(p.date) + ' — <span class="mono">' + fmtMoney(p.amount) + '</span></div>' +
+              (p.note ? '<div class="entry-sub">' + escapeHtml(p.note) + '</div>' : '') +
+            '</div>' +
+            '<div class="entry-actions">' +
+              '<button type="button" class="btn btn-small" data-edit-payment="' + p.id + '">Bewerken</button>' +
+              '<button type="button" class="btn btn-small btn-danger" data-del-payment="' + p.id + '">Verwijderen</button>' +
+            '</div>' +
+          '</div>';
+        }).join("");
+        list.querySelectorAll("[data-edit-payment]").forEach(function (btn) {
+          btn.addEventListener("click", function () { startEditPayment(btn.dataset.editPayment); });
+        });
+        list.querySelectorAll("[data-del-payment]").forEach(function (btn) {
+          btn.addEventListener("click", function () { deletePayment(btn.dataset.delPayment); });
+        });
+      }
+      function resetPaymentForm() {
+        editingPaymentId = null;
+        $("paymentForm").reset();
+        $("paymentDate").value = todayStr();
+        $("paymentSubmit").textContent = "Betaling toevoegen";
+        $("paymentCancel").hidden = true;
+        $("paymentError").textContent = "";
+      }
+      function startEditPayment(id) {
+        var p = null;
+        state.payments.forEach(function (x) { if (x.id === id) p = x; });
+        if (!p) return;
+        editingPaymentId = id;
+        $("paymentDate").value = p.date || todayStr();
+        $("paymentAmount").value = p.amount;
+        $("paymentNote").value = p.note || "";
+        $("paymentSubmit").textContent = "Wijziging opslaan";
+        $("paymentCancel").hidden = false;
+        $("paymentForm").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      function deletePayment(id) {
+        state.payments = state.payments.filter(function (x) { return x.id !== id; });
+        if (editingPaymentId === id) resetPaymentForm();
+        changed();
+      }
+      $("paymentCancel").addEventListener("click", resetPaymentForm);
+      $("paymentForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var date = $("paymentDate").value;
+        var amount = parseRate($("paymentAmount").value);
+        var note = $("paymentNote").value.trim();
+        if (!date) { $("paymentError").textContent = "Kies een datum."; return; }
+        if (!(amount > 0)) { $("paymentError").textContent = "Vul een bedrag groter dan 0 in."; return; }
+        if (editingPaymentId) {
+          state.payments.forEach(function (x) {
+            if (x.id === editingPaymentId) { x.date = date; x.amount = amount; x.note = note; }
+          });
+        } else {
+          state.payments.push({ id: uid(), date: date, amount: amount, note: note });
+        }
+        resetPaymentForm();
+        changed();
+      });
+
+      /* ---------- entries CRUD ---------- */
+      function resetEntryForm() {
+        editingEntryId = null;
+        $("entryForm").reset();
+        $("entryDate").value = todayStr();
+        $("entryPause").value = 0;
+        $("entrySubmit").textContent = "Toevoegen";
+        $("entryFormTitle").textContent = "Uren toevoegen";
+        $("entryCancel").hidden = true;
+        $("entryError").textContent = "";
+      }
+      function editEntry(id) {
+        var e = null;
+        state.entries.forEach(function (x) { if (x.id === id) e = x; });
+        if (!e) return;
+        editingEntryId = id;
+        $("entryDate").value = e.date;
+        if (taskById(e.taskId)) $("entryTaskSelect").value = e.taskId;
+        $("entryStart").value = e.start || "";
+        $("entryEnd").value = e.end || "";
+        $("entryHours").value = (!e.start && !e.end) ? String((e.durMin + (e.pauseMin || 0)) / 60).replace(".", ",") : "";
+        $("entryPause").value = e.pauseMin || 0;
+        $("entrySubmit").textContent = "Wijziging opslaan";
+        $("entryFormTitle").textContent = "Uren bewerken";
+        $("entryCancel").hidden = false;
+        $("entryError").textContent = "";
+        $("entryForm").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      function deleteEntry(id) {
+        state.entries = state.entries.filter(function (e) { return e.id !== id; });
+        if (editingEntryId === id) resetEntryForm();
+        changed();
+      }
+      $("entryForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var err = $("entryError");
+        var date = $("entryDate").value;
+        var task = taskById($("entryTaskSelect").value);
+        var start = $("entryStart").value || null;
+        var end = $("entryEnd").value || null;
+        var hoursRaw = $("entryHours").value.replace(",", ".");
+        var hours = hoursRaw === "" ? null : parseFloat(hoursRaw);
+        var pauseMin = parseInt($("entryPause").value, 10) || 0;
+        if (!date) { err.textContent = "Kies een datum."; return; }
+        if (!task) { err.textContent = "Kies een opdracht. Voeg er eerst een toe als de lijst leeg is."; return; }
+        if (pauseMin < 0) { err.textContent = "Pauze kan niet negatief zijn."; return; }
+        var durMin = null;
+        if (start && end) {
+          var diff = timeToMin(end) - timeToMin(start);
+          if (diff <= 0) { err.textContent = "Einde moet na de start liggen."; return; }
+          durMin = diff - pauseMin;
+        } else if (hours !== null && !isNaN(hours) && hours > 0) {
+          durMin = Math.round(hours * 60) - pauseMin;
+          if (!start) start = null;
+          end = null;
+        } else {
+          err.textContent = "Vul start én einde in, of geef het aantal uren op.";
+          return;
+        }
+        if (durMin <= 0) { err.textContent = "De gewerkte tijd moet meer dan 0 zijn (controleer de pauze)."; return; }
+        if (editingEntryId) {
+          state.entries.forEach(function (e) {
+            if (e.id === editingEntryId) {
+              e.date = date; e.taskId = task.id; e.taskName = task.name;
+              e.start = start; e.end = end; e.pauseMin = pauseMin; e.durMin = durMin;
+              e.rate = taskRate(task);
+            }
+          });
+        } else {
+          state.entries.push({
+            id: uid(), date: date, taskId: task.id, taskName: task.name,
+            start: start, end: end, pauseMin: pauseMin, durMin: durMin, rate: taskRate(task), paid: false, source: "manual"
+          });
+        }
+        resetEntryForm();
+        changed();
+      });
+      $("entryCancel").addEventListener("click", resetEntryForm);
+
+      /* ---------- extra's CRUD ---------- */
+      function resetExtraForm() {
+        editingExtraId = null;
+        $("extraForm").reset();
+        $("extraDate").value = todayStr();
+        $("extraSubmit").textContent = "Extra toevoegen";
+        $("extraFormTitle").textContent = "Extra's";
+        $("extraCancel").hidden = true;
+        $("extraError").textContent = "";
+      }
+      function editExtra(id) {
+        var x = null;
+        state.extras.forEach(function (v) { if (v.id === id) x = v; });
+        if (!x) return;
+        editingExtraId = id;
+        $("extraDate").value = x.date;
+        $("extraTaskSelect").value = x.taskId && taskById(x.taskId) ? x.taskId : "";
+        $("extraDesc").value = x.desc;
+        $("extraAmount").value = x.amount;
+        $("extraSubmit").textContent = "Wijziging opslaan";
+        $("extraFormTitle").textContent = "Extra bewerken";
+        $("extraCancel").hidden = false;
+        $("extraError").textContent = "";
+        $("extraForm").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      function deleteExtra(id) {
+        state.extras = state.extras.filter(function (x) { return x.id !== id; });
+        if (editingExtraId === id) resetExtraForm();
+        changed();
+      }
+      $("extraForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var err = $("extraError");
+        var date = $("extraDate").value;
+        var desc = $("extraDesc").value.trim();
+        var amount = parseFloat(String($("extraAmount").value).replace(",", "."));
+        var task = taskById($("extraTaskSelect").value);
+        if (!date) { err.textContent = "Kies een datum."; return; }
+        if (!desc) { err.textContent = "Geef een omschrijving op."; return; }
+        if (isNaN(amount) || amount < 0) { err.textContent = "Geef een geldig bedrag op."; return; }
+        if (editingExtraId) {
+          state.extras.forEach(function (x) {
+            if (x.id === editingExtraId) {
+              x.date = date; x.desc = desc; x.amount = Math.round(amount * 100) / 100;
+              x.taskId = task ? task.id : null; x.taskName = task ? task.name : null;
+            }
+          });
+        } else {
+          state.extras.push({
+            id: uid(), date: date, desc: desc, amount: Math.round(amount * 100) / 100,
+            taskId: task ? task.id : null, taskName: task ? task.name : null, paid: false
+          });
+        }
+        resetExtraForm();
+        changed();
+      });
+      $("extraCancel").addEventListener("click", resetExtraForm);
+
+      /* ---------- opdrachten CRUD ---------- */
+      function resetTaskForm() {
+        editingTaskId = null;
+        $("taskName").value = "";
+        $("taskRate").value = "";
+        $("taskSubmit").textContent = "Opdracht toevoegen";
+        $("taskFormLabel").textContent = "Nieuwe opdracht";
+        $("taskCancel").hidden = true;
+        $("taskError").textContent = "";
+      }
+      function renameTask(id) {
+        var t = taskById(id);
+        if (!t) return;
+        editingTaskId = id;
+        $("taskName").value = t.name;
+        var r = taskRate(t);
+        $("taskRate").value = r > 0 ? r.toFixed(2) : "";
+        $("taskSubmit").textContent = "Opslaan";
+        $("taskFormLabel").textContent = "Opdracht bewerken";
+        $("taskCancel").hidden = false;
+        $("taskError").textContent = "";
+        $("taskName").focus();
+        $("taskForm").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      function deleteTask(id) {
+        var t = taskById(id);
+        state.tasks = state.tasks.filter(function (x) { return x.id !== id; });
+        if (state.timer && state.timer.taskId === id) state.timer = null;
+        if (editingTaskId === id) resetTaskForm();
+        /* bestaande registraties behouden hun opgeslagen naam */
+        void t;
+        changed();
+      }
+      $("taskForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var name = $("taskName").value.trim();
+        if (!name) { $("taskError").textContent = "Geef de opdracht een naam."; return; }
+        var rateRaw = String($("taskRate").value || "").trim();
+        var rate = 0;
+        if (rateRaw !== "") {
+          rate = parseFloat(rateRaw.replace(",", "."));
+          if (isNaN(rate) || rate < 0) { $("taskError").textContent = "Geef een geldig uurloon op (bv. 15,00) of laat het leeg."; return; }
+          rate = Math.round(rate * 100) / 100;
+        }
+        var dup = state.tasks.some(function (t) {
+          return t.name.toLowerCase() === name.toLowerCase() && t.id !== editingTaskId;
+        });
+        if (dup) { $("taskError").textContent = "Die opdracht bestaat al."; return; }
+        if (editingTaskId) {
+          var t = taskById(editingTaskId);
+          if (t) {
+            var old = t.name;
+            t.name = name;
+            t.hourlyRate = rate;
+            state.entries.forEach(function (e) { if (e.taskId === t.id) { e.taskName = name; e.rate = rate; } });
+            state.extras.forEach(function (x) { if (x.taskId === t.id) x.taskName = name; });
+            if (state.timer && state.timer.taskId === t.id) { state.timer.taskName = name; state.timer.rate = rate; }
+            void old;
+          }
+        } else {
+          state.tasks.push({ id: uid(), name: name, hourlyRate: rate });
+        }
+        resetTaskForm();
+        changed();
+      });
+      $("taskCancel").addEventListener("click", resetTaskForm);
+
+      /* ---------- weeknavigatie ---------- */
+      $("weekPrev").addEventListener("click", function () { weekOffset--; renderWeek(); });
+      $("weekNext").addEventListener("click", function () { weekOffset++; renderWeek(); });
+      $("weekNow").addEventListener("click", function () { weekOffset = 0; renderWeek(); });
+
+      /* ---------- timerknoppen ---------- */
+      $("btnStart").addEventListener("click", startTimer);
+      $("btnPause").addEventListener("click", togglePause);
+      $("btnStop").addEventListener("click", stopTimer);
+      setInterval(function () { if (state.timer) renderTimer(); }, 500);
+
+      /* ---------- CSV-export ---------- */
+      $("btnCsv").addEventListener("click", function () {
+        var lines = [];
+        lines.push("Opdrachten");
+        lines.push("Opdracht;Uurloon (€ per uur)");
+        state.tasks.forEach(function (t) {
+          lines.push([csvCell(t.name), taskRate(t).toFixed(2).replace(".", ",")].join(";"));
+        });
+        lines.push("");
+        lines.push("Urenregistraties");
+        lines.push("Datum;Opdracht;Start;Einde;Pauze (min);Duur (uren);Uurloon (€ per uur);Bedrag (€)");
+        var sorted = state.entries.slice().sort(function (a, b) {
+          if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+          return (a.start || "") < (b.start || "") ? -1 : 1;
+        });
+        var csvLoon = 0;
+        sorted.forEach(function (e) {
+          var amt = entryAmount(e);
+          csvLoon += amt;
+          lines.push([e.date, csvCell(e.taskName), e.start || "", e.end || "", e.pauseMin || 0,
+            (e.durMin / 60).toFixed(2).replace(".", ","),
+            entryRate(e).toFixed(2).replace(".", ","),
+            amt.toFixed(2).replace(".", ",")].join(";"));
+        });
+        lines.push("");
+        lines.push("Extra's");
+        lines.push("Datum;Opdracht;Omschrijving;Bedrag (€)");
+        var csvExtras = 0;
+        state.extras.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (x) {
+          csvExtras += Number(x.amount || 0);
+          lines.push([x.date, csvCell(x.taskName || ""), csvCell(x.desc),
+            Number(x.amount || 0).toFixed(2).replace(".", ",")].join(";"));
+        });
+        lines.push("");
+        lines.push("Totalen");
+        lines.push("Totaal loon (€);" + csvLoon.toFixed(2).replace(".", ","));
+        lines.push("Totaal extra's (€);" + csvExtras.toFixed(2).replace(".", ","));
+        lines.push("Eindtotaal (€);" + (csvLoon + csvExtras).toFixed(2).replace(".", ","));
+        lines.push("Al betaald totaal (€);" + paymentsTotal().toFixed(2).replace(".", ","));
+        lines.push("Nog te ontvangen (€);" + (csvLoon + csvExtras - paymentsTotal()).toFixed(2).replace(".", ","));
+        var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "timesheet-" + todayStr() + ".csv";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      });
+      function csvCell(s) {
+        s = String(s == null ? "" : s);
+        return /[";\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }
+
+      /* ---------- document maken ---------- */
+      var docSelected = {};
+      var docSeen = {};
+      var docInitDone = false;
+      function allDataDates() {
+        var set = {};
+        state.entries.forEach(function (e) { set[e.date] = true; });
+        state.extras.forEach(function (x) { set[x.date] = true; });
+        return Object.keys(set).sort();
+      }
+      function initDocSelection() {
+        if (docInitDone) return;
+        docInitDone = true;
+        var dates = allDataDates();
+        dates.forEach(function (ds) { docSelected[ds] = true; });
+        $("docFrom").value = dates.length ? dates[0] : todayStr();
+        $("docTo").value = todayStr();
+      }
+      function selectedDocDates() {
+        return allDataDates().filter(function (ds) { return !!docSelected[ds]; });
+      }
+      function renderDocDays() {
+        initDocSelection();
+        var dates = allDataDates();
+        /* Nieuwe dagen staan standaard aangevinkt; wie een dag uitvinkt,
+           houdt hem uit tot hij hem zelf weer aanvinkt. */
+        dates.forEach(function (ds) {
+          if (!docSeen[ds]) { docSeen[ds] = true; docSelected[ds] = true; }
+        });
+        if (!dates.length) {
+          $("docDays").innerHTML = "<div class=\"empty-note\" style=\"padding-left:0\">Nog geen dagen met registraties of extra's.</div>";
+          renderDocument();
+          return;
+        }
+        var html = "";
+        dates.forEach(function (ds) {
+          var list = entriesOn(ds);
+          var exList = extrasOn(ds);
+          var amt = sumAmounts(list) + exList.reduce(function (t, x) { return t + (x.amount || 0); }, 0);
+          var meta = [];
+          if (list.length) meta.push(fmtDur(sumEntries(list)) + " u gewerkt");
+          if (exList.length) meta.push(exList.length + (exList.length === 1 ? " extra" : " extra's"));
+          html += "<label class=\"doc-day-row\">" +
+            "<input type=\"checkbox\" data-doc-day=\"" + ds + "\"" + (docSelected[ds] ? " checked" : "") + " />" +
+            "<span class=\"doc-day-main\"><span class=\"doc-day-date\">" + esc(fmtDateFull(ds)) + "</span>" +
+            (meta.length ? "<br /><span class=\"doc-day-meta\">" + esc(meta.join(" · ")) + "</span>" : "") + "</span>" +
+            (amt > 0 ? "<span class=\"doc-day-amt\">" + fmtMoney(amt) + "</span>" : "") +
+            "</label>";
+        });
+        $("docDays").innerHTML = html;
+        $("docDays").querySelectorAll("[data-doc-day]").forEach(function (cb) {
+          cb.addEventListener("change", function () {
+            docSelected[cb.dataset.docDay] = cb.checked;
+            renderDocument();
+          });
+        });
+        renderDocument();
+      }
+      function renderDocument() {
+        var sheet = $("docSheet");
+        var dates = selectedDocDates();
+        if (!dates.length) {
+          sheet.innerHTML = "<div class=\"sheet-empty\">Vink hierboven minstens één dag aan, dan verschijnt hier het document om af te drukken of als pdf te bewaren.</div>";
+          return;
+        }
+        var totMin = 0, totPay = 0, totExtras = 0;
+        var html = "<h1>Timesheet</h1>" +
+          "<div class=\"sheet-meta\">Naam: <strong>Kyano Van Melle</strong></div>" +
+          "<div class=\"sheet-meta\">Periode: " + esc(fmtDateFull(dates[0])) + " t/m " + esc(fmtDateFull(dates[dates.length - 1])) + " · " + dates.length + (dates.length === 1 ? " dag" : " dagen") + "</div>";
+        dates.forEach(function (ds) {
+          var list = entriesOn(ds);
+          var exList = extrasOn(ds);
+          var dayMin = sumEntries(list);
+          var dayAmt = 0;
+          totMin += dayMin;
+          html += "<h3>" + esc(fmtDateFull(ds)) + "</h3><table><thead><tr>" +
+            "<th>Opdracht / omschrijving</th><th>Tijd</th><th class=\"num\">Uren</th><th class=\"num\">Uurloon</th><th class=\"num\">Bedrag</th></tr></thead><tbody>";
+          list.forEach(function (e) {
+            var amt = entryAmount(e);
+            dayAmt += amt;
+            totPay += amt;
+            var time = (e.start && e.end) ? e.start + " – " + e.end : (e.start ? "vanaf " + e.start : "—");
+            var name = esc(e.taskName) + (e.pauseMin ? " <span style=\"color:#5d6f7f\">(pauze " + e.pauseMin + " min)</span>" : "");
+            var rate = entryRate(e);
+            html += "<tr><td>" + name + "</td><td>" + esc(time) + "</td>" +
+              "<td class=\"num\">" + fmtDur(e.durMin) + "</td>" +
+              "<td class=\"num\">" + (rate > 0 ? fmtMoney(rate) : "—") + "</td>" +
+              "<td class=\"num\">" + (amt > 0 ? fmtMoney(amt) : "—") + "</td>" +
+              "</tr>";
+          });
+          exList.forEach(function (x) {
+            dayAmt += (x.amount || 0);
+            totExtras += (x.amount || 0);
+            html += "<tr><td>Extra: " + esc(x.desc) + (x.taskName ? " <span style=\"color:#5d6f7f\">(" + esc(x.taskName) + ")</span>" : "") + "</td><td>—</td>" +
+              "<td class=\"num\">—</td><td class=\"num\">—</td>" +
+              "<td class=\"num\">" + fmtMoney(x.amount) + "</td>" +
+              "</tr>";
+          });
+          html += "<tr class=\"day-total-row\"><td colspan=\"2\">Dagtotaal</td>" +
+            "<td class=\"num\">" + fmtDur(dayMin) + "</td><td></td>" +
+            "<td class=\"num\">" + fmtMoney(dayAmt) + "</td></tr>";
+          html += "</tbody></table>";
+        });
+        var grand = totPay + totExtras;
+        html += "<div class=\"sheet-totals\">" +
+          "<div class=\"trow\"><span>Totaal uren</span><span>" + fmtDur(totMin) + " u</span></div>" +
+          "<div class=\"trow\"><span>Totaal loon</span><span>" + fmtMoney(totPay) + "</span></div>" +
+          "<div class=\"trow\"><span>Totaal extra's</span><span>" + fmtMoney(totExtras) + "</span></div>" +
+          "<div class=\"trow grand\"><span>Eindtotaal</span><span>" + fmtMoney(grand) + "</span></div>" +
+          "<div class=\"trow\"><span>Al betaald (totaal)</span><span>" + fmtMoney(paymentsTotal()) + "</span></div>" +
+          "<div class=\"trow\"><span>Nog te ontvangen</span><span>" + fmtMoney(grand - paymentsTotal()) + "</span></div>" +
+          "</div>";
+        var now = new Date();
+        html += "<div class=\"sheet-foot\"><span>Opgemaakt op " + DAYS_FULL[(now.getDay() + 6) % 7] + " " + now.getDate() + " " + MONTHS_FULL[now.getMonth()] + " " + now.getFullYear() + "</span>" +
+          "<span>Handtekening: <span class=\"sign-line\"></span></span></div>";
+        sheet.innerHTML = html;
+      }
+      $("docSelectRange").addEventListener("click", function () {
+        var from = $("docFrom").value, to = $("docTo").value;
+        if (!from || !to || from > to) return;
+        docSelected = {};
+        allDataDates().forEach(function (ds) { if (ds >= from && ds <= to) docSelected[ds] = true; });
+        renderDocDays();
+      });
+      $("docSelectAll").addEventListener("click", function () {
+        allDataDates().forEach(function (ds) { docSelected[ds] = true; });
+        renderDocDays();
+      });
+      $("docSelectNone").addEventListener("click", function () {
+        docSelected = {};
+        renderDocDays();
+      });
+      $("docPrint").addEventListener("click", function () {
+        if (!selectedDocDates().length) return;
+        /* Toon eerst het blad alleen (printweergave), zodat de knop ook
+           werkt waar window.print() geblokkeerd is; daarna het echte
+           printscherm proberen te openen. */
+        $("printBar").hidden = false;
+        document.body.classList.add("print-view");
+        $("docCard").scrollIntoView({ block: "start" });
+        setTimeout(function () { try { window.print(); } catch (e) { /* printweergave blijft staan */ } }, 250);
+      });
+      $("printBack").addEventListener("click", function () {
+        $("printBar").hidden = true;
+        document.body.classList.remove("print-view");
+        $("docCard").scrollIntoView({ block: "start" });
+      });
+
+      /* ---------- codeslot ---------- */
+      function isUnlocked() {
+        try { return localStorage.getItem(LS_UNLOCK) === "1"; } catch (e) { return false; }
+      }
+      function showApp() {
+        $("lockOverlay").hidden = true;
+        $("app").hidden = false;
+        loadState().then(function () {
+          resetEntryForm();
+          resetExtraForm();
+          renderAll();
+        });
+      }
+      function showLock() {
+        $("app").hidden = true;
+        $("lockOverlay").hidden = false;
+        $("lockInput").value = "";
+        $("lockError").textContent = "";
+        setTimeout(function () { $("lockInput").focus(); }, 50);
+      }
+      $("lockForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        if ($("lockInput").value.trim() === ACCESS_CODE) {
+          try { localStorage.setItem(LS_UNLOCK, "1"); } catch (e) {}
+          showApp();
+        } else {
+          $("lockError").textContent = "Onjuiste code, probeer opnieuw.";
+          $("lockInput").select();
+        }
+      });
+      $("btnLock").addEventListener("click", function () {
+        try { localStorage.removeItem(LS_UNLOCK); } catch (e) {}
+        showLock();
+      });
+
+      /* ---------- start ---------- */
+      (function init() {
+        var now = new Date();
+        var dow = (now.getDay() + 6) % 7;
+        $("dateline").textContent = DAYS_FULL[dow] + " " + now.getDate() + " " + MONTHS_FULL[now.getMonth()] + " " + now.getFullYear();
+        $("entryDate").value = todayStr();
+        $("extraDate").value = todayStr();
+        $("paymentDate").value = todayStr();
+        if (isUnlocked()) showApp();
+        else showLock();
+      })();
+    </script>
+  </body>
+</html>
