@@ -1079,7 +1079,7 @@
           return '<div class="entry">' +
             '<div class="entry-main">' +
               '<div class="entry-title">' + fmtDateNice(p.date) + ' — <span class="mono">' + fmtMoney(p.amount) + '</span></div>' +
-              (p.note ? '<div class="entry-sub">' + escapeHtml(p.note) + '</div>' : '') +
+              (p.note ? '<div class="entry-sub">' + esc(p.note) + '</div>' : '') +
             '</div>' +
             '<div class="entry-actions">' +
               '<button type="button" class="btn btn-small" data-edit-payment="' + p.id + '">Bewerken</button>' +
